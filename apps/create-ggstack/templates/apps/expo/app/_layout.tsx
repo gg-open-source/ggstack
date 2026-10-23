@@ -1,5 +1,6 @@
 import { expoEnv } from "@packages/env/client";
 import { Stack } from "expo-router";
+import { theme } from "../constants/theme";
 
 void expoEnv;
 
@@ -8,7 +9,7 @@ export default function RootLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: "#101b25" },
+        contentStyle: { backgroundColor: theme.background },
       }}
     />
   );

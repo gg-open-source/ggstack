@@ -48,6 +48,7 @@ export function generateTailwindTooling(
           ".": "./src/styles.css",
           "./theme": "./src/theme.css",
           "./postcss": "./src/postcss.js",
+          "./plugin": "./src/plugin.js",
         },
         scripts: {
           build: ":",
@@ -74,11 +75,16 @@ export function generateTailwindTooling(
 
   builder.addFile(
     "tooling/tailwind/src/postcss.js",
-    `import tailwindcss from "@tailwindcss/postcss";
-
-export default {
-  plugins: [tailwindcss],
+    `export default {
+  plugins: { "@tooling/tailwind/plugin": {} },
 };
+`,
+  );
+
+  // Load the plugin in the PostCSS worker, outside Next.js's config bundle.
+  builder.addFile(
+    "tooling/tailwind/src/plugin.js",
+    `export { default } from "@tailwindcss/postcss";
 `,
   );
 
@@ -171,10 +177,15 @@ function applySharedTailwind(
   }
 
   const cssPath = cssPathForApp(app);
-  const preamble = cssPreamble(cssPath, hasShadcn);
+  const existingCss = builder.files[cssPath] ?? "";
+  if (!existingCss.includes(`@import "@tooling/tailwind"`)) {
+    builder.addFile(
+      cssPath,
+      sharedTailwindStyles(cssPath, hasShadcn, existingCss),
+    );
+  }
 
   if (app.type === "astro") {
-    builder.addFile(cssPath, `${preamble}${builder.files[cssPath] ?? ""}`);
     const pagePath = `${appDir}/src/pages/index.astro`;
     const page = builder.files[pagePath];
     if (page && !page.includes("global.css")) {
@@ -184,11 +195,6 @@ function applySharedTailwind(
       );
     }
     return;
-  }
-
-  const existingCss = builder.files[cssPath] ?? "";
-  if (!existingCss.includes(`@import "@tooling/tailwind"`)) {
-    builder.addFile(cssPath, `${preamble}${existingCss}`);
   }
 
   if (app.type === "next") {
@@ -211,8 +217,7 @@ function applyNativewind(
 
   builder.addFile(
     cssPath,
-    `${cssPreamble(cssPath, hasShadcn)}@import "nativewind/theme";
-`,
+    sharedTailwindStyles(cssPath, hasShadcn, '@import "nativewind/theme";'),
   );
 
   builder.addFile(
@@ -327,19 +332,28 @@ function cssPathForApp(app: AppConfig): string {
   }
 }
 
-function cssPreamble(cssPath: string, hasShadcn: boolean): string {
+function sharedTailwindStyles(
+  cssPath: string,
+  hasShadcn: boolean,
+  stylesheet: string,
+): string {
   const cssDir = path.posix.dirname(cssPath);
   const appRoot = cssPath.startsWith("packages/")
     ? cssDir
     : cssDir.split("/").slice(0, 2).join("/");
   const sourceToApp = path.posix.relative(cssDir, appRoot) || ".";
-  const lines = [`@import "@tooling/tailwind";`, `@source "${sourceToApp}";`];
+  // Vite drops CSS imports that follow @source. Keep app imports before it.
+  const lines = [
+    `@import "@tooling/tailwind";`,
+    stylesheet.trimEnd(),
+    `@source "${sourceToApp}";`,
+  ];
 
   if (hasShadcn && !cssPath.startsWith("packages/ui/")) {
     lines.push(`@source "${path.posix.relative(cssDir, "packages/ui/src")}";`);
   }
 
-  return `${lines.join("\n")}\n\n`;
+  return `${lines.join("\n")}\n`;
 }
 
 function updateJsonFile<T>(

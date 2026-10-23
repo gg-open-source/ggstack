@@ -50,9 +50,25 @@ describe("copyTemplate", () => {
       expect(builder.files[`apps/web/${css}`]).toContain(
         '@import "./starter.css"',
       );
-      expect(builder.files[themePath]).toContain("--gg-mint:");
+      expect(builder.files[themePath]).toContain("--gg-primary:");
     },
   );
+
+  it("loads Electron's entry from the renderer root", async () => {
+    const builder = new ProjectBuilder();
+    await copyTemplate(
+      "electron",
+      "apps/desktop",
+      { projectName: "acme", appName: "desktop" },
+      builder,
+    );
+
+    const html = builder.files["apps/desktop/src/index.html"] ?? "";
+    const entry = html.match(/<script[^>]+src="([^"]+)"/)?.[1];
+    expect(entry).toBeDefined();
+    const rendererEntry = entry?.replace(/^\.?\//, "");
+    expect(builder.files[`apps/desktop/src/${rendererEntry}`]).toBeDefined();
+  });
 
   it("copies the vite template with placeholders replaced", async () => {
     const builder = new ProjectBuilder();

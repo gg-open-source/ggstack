@@ -242,6 +242,16 @@ export function generateRootReadme(config: StackConfig): string {
       const label = getAppLabel(app);
       lines.push(`- \`apps/${app.name}\` — ${label} (\`@apps/${app.name}\`)`);
     }
+    if (
+      config.apps.some(
+        (app) => app.type !== "express" && app.type !== "fastify",
+      )
+    ) {
+      lines.push(
+        "",
+        "Frontend starters include a colorful default theme. Customize the `--gg-*` tokens in each web or Electron app's `starter.css`, next to its main stylesheet. Expo colors live in `constants/theme.ts` inside the app. These starter colors work with or without Tailwind and are separate from shadcn theme tokens.",
+      );
+    }
   }
 
   lines.push("", "## Packages", "");

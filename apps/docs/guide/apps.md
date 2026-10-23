@@ -8,6 +8,14 @@ Apps are optional. You can scaffold packages and tooling with no apps.
 
 Each selected app is copied from a static template shipped with the CLI. Every app depends on `@packages/env`.
 
+## Starter theme
+
+All frontend starters share an indigo, violet, and cyan design with responsive layouts, colorful cards, and a layered stack illustration. This includes every Vite framework, Next.js, Astro, TanStack Start, React Router, Electron, and Expo. Express and Fastify are backend templates.
+
+Web and Electron apps include a local `starter.css` next to their main stylesheet. Customize the `--gg-*` tokens on `.gg-start` to change the palette. The theme works without Tailwind and keeps its tokens separate from shared Tailwind and shadcn themes. Removing the starter screen and its stylesheet import removes the design.
+
+Expo uses native styles with the matching palette in `constants/theme.ts`. The screen and navigation layout share these colors, with or without NativeWind. No additional theme dependencies are required.
+
 ## Vite
 
 TypeScript Vite app (`vite` ^8). After you select Vite, the CLI asks for a framework. JavaScript variants are not offered.

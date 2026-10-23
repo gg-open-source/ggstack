@@ -609,6 +609,64 @@ describe("buildProject", () => {
     expect(builder.files["apps/api/postcss.config.mjs"]).toBeUndefined();
   });
 
+  it.each([false, true])(
+    "keeps frontend imports before Tailwind source directives (shadcn: %s)",
+    async (shadcn) => {
+      const builder = new ProjectBuilder();
+      await buildProject(
+        createTestConfig({
+          apps: [
+            ...(
+              [
+                "vanilla",
+                "vue",
+                "react",
+                "preact",
+                "lit",
+                "svelte",
+                "solid",
+                "qwik",
+              ] as const
+            ).map((framework) => ({
+              type: "vite" as const,
+              name: `vite-${framework}`,
+              vite: { framework, variant: "ts" as const },
+            })),
+            { type: "next", name: "next" },
+            { type: "astro", name: "astro" },
+            { type: "tanstack-start", name: "tanstack-start" },
+            { type: "react-router", name: "react-router" },
+            { type: "electron", name: "electron" },
+            { type: "expo", name: "expo" },
+          ],
+          tooling: [{ type: "tailwind" }],
+          packages: shadcn ? [{ type: "shadcn" }] : [],
+        }),
+        builder,
+      );
+
+      const stylesheets = Object.entries(builder.files).filter(
+        ([file]) =>
+          file.startsWith("apps/") &&
+          file.endsWith(".css") &&
+          !file.endsWith("/starter.css"),
+      );
+      expect(stylesheets).toHaveLength(14);
+      for (const [file, css] of stylesheets) {
+        const firstSource = css.indexOf("@source");
+        expect(firstSource, file).toBeGreaterThan(-1);
+        for (const match of css.matchAll(/@import\s+[^;]+;/g)) {
+          expect(match.index, `${file}: ${match[0]}`).toBeLessThan(firstSource);
+        }
+        expect(css, file).toContain(
+          file.endsWith("/global.css") && file.startsWith("apps/expo/")
+            ? '@import "nativewind/theme";'
+            : '@import "./starter.css";',
+        );
+      }
+    },
+  );
+
   it("does not add nativewind to expo when tailwind is not selected", async () => {
     const builder = new ProjectBuilder();
     const config = createTestConfig({
